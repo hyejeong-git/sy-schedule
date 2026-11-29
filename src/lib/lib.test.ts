@@ -244,3 +244,20 @@ describe('자동이체', () => {
     expect(dueMarksForRange([a], [], '2026-11-01', '2026-11-30', '2026-11-06').get('2026-11-10')?.[0].kind).toBe('auto')
   })
 })
+
+describe('12월 식단', () => {
+  it('평일 22일치가 들어 있고 25일(성탄절)은 없다', () => {
+    const dec = mergeMeals(bundledMeals, []).filter((m) => m.date.startsWith('2026-12'))
+    expect(dec).toHaveLength(22)
+    for (const m of dec) {
+      const wd = new Date(m.date + 'T00:00:00').getDay()
+      expect(wd).toBeGreaterThanOrEqual(1)
+      expect(wd).toBeLessThanOrEqual(5)
+      expect(m.am && m.lunch && m.pm).toBeTruthy()
+      expect((m.am + m.lunch + m.pm).includes('/')).toBe(false)
+    }
+    expect(dec.some((m) => m.date === '2026-12-25')).toBe(false)
+    expect(dec.find((m) => m.date === '2026-12-02')?.lunch).toContain('꼬막비빔밥')
+    expect(dec.find((m) => m.date === '2026-12-07')?.am).toBe('떠먹는요거트, 그래놀라')
+  })
+})
