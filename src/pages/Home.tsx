@@ -348,13 +348,13 @@ function FixedEventRow({ ev, date, data }: { ev: FixedEvent; date: DateStr; data
         <label className="grow">
           {ev.numberLabel}
           <input
-            inputMode="numeric"
             value={value}
+            autoComplete="off"
             onChange={(e) => {
               setValue(e.target.value)
               setMsg('')
             }}
-            placeholder="번호를 입력하세요"
+            placeholder="번호를 입력하세요 (예: 1234*5678)"
           />
         </label>
         <button className="primary small" disabled={!changed} onClick={save}>저장</button>
