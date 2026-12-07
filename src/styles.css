@@ -123,3 +123,5 @@ label.check input { width: auto; }
 /* 4번째 이후 항목(소율이를 사랑하는 가족)은 한 줄을 다 쓴다 */
 .profiles button:nth-child(n + 4) { grid-column: 1 / -1; }
 .profiles button:nth-child(n + 4) span { display: inline; font-size: 1.6rem; margin-right: 0.4rem; }
+.fixedev { border-left: 5px solid #ff9800; background: #fff8ec; padding: 0.5rem; border-radius: 0.4rem; margin-top: 0.5rem; }
+.fixedev label { font-size: 0.85rem; }

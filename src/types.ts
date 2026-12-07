@@ -79,3 +79,21 @@ export const DEFAULT_SETTINGS: Settings = {
   latitude: 37.5665,
   longitude: 126.978,
 }
+
+/** 매달 같은 날 반복되는 고정 일정 (예: 매월 1일 키즈카페 번호 확인) */
+export interface FixedEvent {
+  id: string
+  day: number // 매달 며칠
+  icon: string
+  title: string
+  /** 번호를 적어 두는 칸의 이름 */
+  numberLabel: string
+}
+
+/** 고정 일정에 달마다 적어 두는 번호 */
+export interface MonthlyNote {
+  id: string // `${fixedId}-${yyyy-MM}`
+  fixedId: string
+  month: string // 'yyyy-MM'
+  value: string
+}
