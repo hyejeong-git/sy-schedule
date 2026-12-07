@@ -1,5 +1,6 @@
 ﻿import { describe, expect, it } from 'vitest'
 import { familyCodeProblem } from './familyCode'
+import { fixedEventsOn, noteId, noteValue, previousNote } from './fixedEvents'
 import type { Academy, SessionRecord } from '../types'
 import { addMonthsClamped, dueMarksForRange, monthlyWindow, nextDue } from './billing'
 import { bundledMeals, mergeMeals, showAfterSlash } from './staticMeals'
@@ -259,5 +260,25 @@ describe('12월 식단', () => {
     expect(dec.some((m) => m.date === '2026-12-25')).toBe(false)
     expect(dec.find((m) => m.date === '2026-12-02')?.lunch).toContain('꼬막비빔밥')
     expect(dec.find((m) => m.date === '2026-12-07')?.am).toBe('떠먹는요거트, 그래놀라')
+  })
+})
+
+describe('고정 일정', () => {
+  it('매달 1일에만 키즈카페 번호 확인이 있다', () => {
+    expect(fixedEventsOn('2026-12-01').map((e) => e.id)).toEqual(['kidscafe'])
+    expect(fixedEventsOn('2027-01-01').map((e) => e.id)).toEqual(['kidscafe'])
+    expect(fixedEventsOn('2026-12-02')).toEqual([])
+    expect(fixedEventsOn('2026-12-11')).toEqual([])
+  })
+  it('달마다 번호를 따로 적어 두고 이전 기록을 찾는다', () => {
+    const notes = [
+      { id: noteId('kidscafe', '2026-11-01'), fixedId: 'kidscafe', month: '2026-11', value: '1234' },
+      { id: noteId('kidscafe', '2026-12-01'), fixedId: 'kidscafe', month: '2026-12', value: '5678' },
+    ]
+    expect(noteValue(notes, 'kidscafe', '2026-12-01')).toBe('5678')
+    expect(noteValue(notes, 'kidscafe', '2027-01-01')).toBe('')
+    expect(previousNote(notes, 'kidscafe', '2027-01-01')?.value).toBe('5678')
+    expect(previousNote(notes, 'kidscafe', '2026-12-01')?.value).toBe('1234')
+    expect(previousNote(notes, 'kidscafe', '2026-11-01')).toBeUndefined()
   })
 })

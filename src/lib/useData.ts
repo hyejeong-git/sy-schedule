@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Academy, CalEvent, GrowthRecord, MealDay, SessionRecord, Settings } from '../types'
+import type { Academy, CalEvent, GrowthRecord, MealDay, MonthlyNote, SessionRecord, Settings } from '../types'
 import { DEFAULT_SETTINGS } from '../types'
 import { familyCodeProblem } from './familyCode'
 import { bundledMeals, mergeMeals } from './staticMeals'
@@ -24,6 +24,7 @@ export function useData() {
   const [sessions, setSessions] = useState<SessionRecord[]>([])
   const [meals, setMeals] = useState<MealDay[]>([])
   const [growth, setGrowth] = useState<GrowthRecord[]>([])
+  const [notes, setNotes] = useState<MonthlyNote[]>([])
   const [settingsDoc, setSettingsDoc] = useState<Settings>(DEFAULT_SETTINGS)
 
   // 저장된 코드가 규칙에 맞지 않아도(예: 예전에 '/'가 든 코드) 다시 입력하게 한다.
@@ -59,6 +60,7 @@ export function useData() {
       backend.subscribe('sessions', (x) => setSessions(x as unknown as SessionRecord[]), fail),
       backend.subscribe('meals', (x) => setMeals(x as unknown as MealDay[]), fail),
       backend.subscribe('growth', (x) => setGrowth(x as unknown as GrowthRecord[]), fail),
+      backend.subscribe('notes', (x) => setNotes(x as unknown as MonthlyNote[]), fail),
       backend.subscribe('settings', (x) => {
         const s = x.find((d) => d.id === 'main')
         if (s) setSettingsDoc({ ...DEFAULT_SETTINGS, ...(s as unknown as Settings) })
@@ -116,6 +118,7 @@ export function useData() {
     sessions,
     meals: mergedMeals,
     growth,
+    notes,
     settings,
     setFontScale,
     profile,

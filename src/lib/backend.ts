@@ -10,7 +10,7 @@ import {
   type Firestore,
 } from 'firebase/firestore'
 
-export type Col = 'events' | 'academies' | 'sessions' | 'meals' | 'growth' | 'settings'
+export type Col = 'events' | 'academies' | 'sessions' | 'meals' | 'growth' | 'notes' | 'settings'
 type Doc = { id: string } & Record<string, unknown>
 
 export interface Backend {

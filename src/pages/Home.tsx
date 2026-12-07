@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addMonths, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, eachDayOfInterval, getDay } from 'date-fns'
 import Modal from '../components/Modal'
-import type { Academy, CalEvent, DateStr, EventCategory } from '../types'
+import type { Academy, CalEvent, DateStr, EventCategory, FixedEvent } from '../types'
 import type { Data } from '../lib/useData'
 import { newId } from '../lib/useData'
 import { dueMarksForRange } from '../lib/billing'
 import { regularDates } from '../lib/recurrence'
+import { fixedEventsOn, noteId, noteValue, previousNote } from '../lib/fixedEvents'
 import { WEEKDAY_LABELS, addDaysStr, fromStr, todayStr, toStr } from '../lib/dates'
 import type { DayWeather, HourWeather } from '../lib/weather'
 import type { WeatherStatus } from '../lib/useWeather'
@@ -84,6 +85,7 @@ export default function Home({ data, weather, hourly, status }: Props) {
           const evs = data.events.filter((e) => e.date === ds)
           const dues = dueMarks.get(ds) ?? []
           const dots = classDays.get(ds) ?? []
+          const fixed = fixedEventsOn(ds)
           return (
             <button
               key={ds}
@@ -98,6 +100,9 @@ export default function Home({ data, weather, hourly, status }: Props) {
                 </span>
               )}
               <span className="dots">
+                {fixed.map((f) => (
+                  <i key={f.id} style={{ background: '#ff9800' }} />
+                ))}
                 {evs.slice(0, 3).map((e) => (
                   <i key={e.id} style={{ background: CAT[e.category].color }} />
                 ))}
@@ -291,7 +296,10 @@ export function DayDetail({
         <h3 className="grow">📌 어린이집·병원 일정</h3>
         <button className="primary small" onClick={() => setEventOpen(true)}>+ 추가</button>
       </div>
-      {evs.length === 0 && <p className="hint">등록된 일정이 없어요</p>}
+      {fixedEventsOn(date).map((f) => (
+        <FixedEventRow key={`${f.id}-${date}`} ev={f} date={date} data={data} />
+      ))}
+      {evs.length === 0 && fixedEventsOn(date).length === 0 && <p className="hint">등록된 일정이 없어요</p>}
       {evs.map((e) => (
         <div key={e.id} className="row">
           <span>{CAT[e.category].icon}</span>
@@ -315,6 +323,45 @@ export function DayDetail({
         </Modal>
       )}
     </section>
+  )
+}
+
+/** 매달 반복되는 고정 일정. 번호를 적어 두는 칸이 있다 */
+function FixedEventRow({ ev, date, data }: { ev: FixedEvent; date: DateStr; data: Data }) {
+  const saved = noteValue(data.notes, ev.id, date)
+  const [value, setValue] = useState(saved)
+  const [msg, setMsg] = useState('')
+  const prev = previousNote(data.notes, ev.id, date)
+  const changed = value.trim() !== saved
+
+  const save = async () => {
+    await data.put('notes', { id: noteId(ev.id, date), fixedId: ev.id, month: date.slice(0, 7), value: value.trim() })
+    setMsg('저장했어요!')
+  }
+
+  return (
+    <div className="fixedev">
+      <div>
+        {ev.icon} <b>{ev.title}</b> <small className="memo">· 매월 {ev.day}일 고정</small>
+      </div>
+      <div className="row">
+        <label className="grow">
+          {ev.numberLabel}
+          <input
+            inputMode="numeric"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value)
+              setMsg('')
+            }}
+            placeholder="번호를 입력하세요"
+          />
+        </label>
+        <button className="primary small" disabled={!changed} onClick={save}>저장</button>
+      </div>
+      {prev && !saved && <small className="hint">지난 기록({prev.month}): {prev.value}</small>}
+      {msg && <small className="ok">{msg}</small>}
+    </div>
   )
 }
 
