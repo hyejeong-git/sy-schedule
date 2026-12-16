@@ -46,6 +46,8 @@ export interface SessionRecord {
   academyId: string
   date: DateStr
   status: SessionStatus
+  /** 보강 수업 시간 'HH:mm' (선택) */
+  time?: string
 }
 
 export type MealSlot = 'am' | 'lunch' | 'pm'

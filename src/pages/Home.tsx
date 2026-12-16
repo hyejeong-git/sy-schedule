@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { addMonths, endOfMonth, endOfWeek, format, startOfMonth, startOfWeek, eachDayOfInterval, getDay } from 'date-fns'
 import Modal from '../components/Modal'
+import ManualMakeupForm, { saveMakeup } from '../components/ManualMakeup'
 import type { Academy, CalEvent, DateStr, EventCategory, FixedEvent } from '../types'
 import type { Data } from '../lib/useData'
 import { newId } from '../lib/useData'
@@ -175,6 +176,7 @@ export function DayDetail({
   const today = todayStr()
   const [eventOpen, setEventOpen] = useState(false)
   const [makeupFor, setMakeupFor] = useState<Academy | null>(null)
+  const [manualOpen, setManualOpen] = useState(false)
 
   const evs = data.events.filter((e) => e.date === date).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
   const meal = data.meals.find((m) => m.date === date)
@@ -204,10 +206,10 @@ export function DayDetail({
   }
 
   /** 이 날 수업은 빠지는 것으로 보고(결석 처리), 정한 날짜에 보강 수업을 추가한다 */
-  const addMakeup = async (academy: Academy, makeupDate: DateStr) => {
+  const addMakeup = async (academy: Academy, makeupDate: DateStr, time: string) => {
     const rec = findSkip(academy.id)
     if (!rec) await data.put('sessions', { id: newId(), academyId: academy.id, date, status: 'absent' })
-    await data.put('sessions', { id: newId(), academyId: academy.id, date: makeupDate, status: 'makeup' })
+    await saveMakeup(data, academy.id, makeupDate, time)
     setMakeupFor(null)
   }
 
@@ -288,10 +290,13 @@ export function DayDetail({
       {makeups.map(({ s, a }) => (
         <div key={s.id} className="row">
           <span className="chip" style={{ background: a?.color ?? '#999' }} />
-          <span>{a?.name ?? '학원'} 보강</span>
+          <span>{a?.name ?? '학원'} 보강{s.time ? ` ${s.time}` : ''}</span>
           <button className="small" onClick={() => data.remove('sessions', s.id)}>삭제</button>
         </div>
       ))}
+      <div className="row">
+        <button className="small" onClick={() => setManualOpen(true)}>+ 보강 직접 추가</button>
+      </div>
       <div className="row">
         <h3 className="grow">📌 어린이집·병원 일정</h3>
         <button className="primary small" onClick={() => setEventOpen(true)}>+ 추가</button>
@@ -317,9 +322,21 @@ export function DayDetail({
           <EventForm onSave={addEvent} />
         </Modal>
       )}
+      {manualOpen && (
+        <Modal title="보강 직접 추가" onClose={() => setManualOpen(false)}>
+          <ManualMakeupForm
+            academies={data.academies}
+            initialDate={date}
+            onSave={async (academyId, d, t) => {
+              await saveMakeup(data, academyId, d, t)
+              setManualOpen(false)
+            }}
+          />
+        </Modal>
+      )}
       {makeupFor && (
         <Modal title={`${makeupFor.name} 보강 수업`} onClose={() => setMakeupFor(null)}>
-          <MakeupForm academy={makeupFor} originalDate={date} onSave={(d) => addMakeup(makeupFor, d)} />
+          <MakeupForm academy={makeupFor} originalDate={date} onSave={(d, t) => addMakeup(makeupFor, d, t)} />
         </Modal>
       )}
     </section>
@@ -401,18 +418,22 @@ function EventForm({ onSave }: { onSave: (e: Omit<CalEvent, 'id' | 'date'>) => v
   )
 }
 
-function MakeupForm({ academy, originalDate, onSave }: { academy: Academy; originalDate: DateStr; onSave: (d: DateStr) => void }) {
+function MakeupForm({ academy, originalDate, onSave }: { academy: Academy; originalDate: DateStr; onSave: (d: DateStr, time: string) => void }) {
   const [d, setD] = useState(addDaysStr(originalDate, 7))
+  const [time, setTime] = useState('')
   return (
     <div className="form">
       <label>보강 받는 날짜
         <input type="date" value={d} onChange={(e) => setD(e.target.value)} />
       </label>
+      <label>시간 (선택)
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+      </label>
       <p className="hint">
         {format(fromStr(originalDate), 'M월 d일')} {academy.name} 수업은 결석으로 처리되고, 정한 날짜에 보강 수업이 달력에 추가돼요.
         납부일 계산에는 보강 수업만 세어져요.
       </p>
-      <button className="primary" disabled={!d} onClick={() => onSave(d)}>저장</button>
+      <button className="primary" disabled={!d} onClick={() => onSave(d, time)}>저장</button>
     </div>
   )
 }

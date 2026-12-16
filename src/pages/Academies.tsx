@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { format } from 'date-fns'
+import Modal from '../components/Modal'
+import ManualMakeupForm, { saveMakeup } from '../components/ManualMakeup'
 import type { Academy, BillingRule, DateStr } from '../types'
 import type { Data } from '../lib/useData'
 import { newId } from '../lib/useData'
@@ -36,6 +38,10 @@ export default function Academies({ data }: { data: Data }) {
 function AcademyCard({ a, data, today, onEdit }: { a: Academy; data: Data; today: DateStr; onEdit: () => void }) {
   const [paidOn, setPaidOn] = useState(today)
   const [override, setOverride] = useState('')
+  const [makeupOpen, setMakeupOpen] = useState(false)
+  const upcoming = data.sessions
+    .filter((s) => s.academyId === a.id && s.status === 'makeup' && s.date >= today)
+    .sort((x, y) => x.date.localeCompare(y.date))
   const due = nextDue(a, data.sessions, today)
   const b = a.billing
   const save = (billing: BillingRule) => data.put('academies', { ...a, billing })
@@ -64,6 +70,29 @@ function AcademyCard({ a, data, today, onEdit }: { a: Academy; data: Data; today
         </div>
         {due.lastAutoPaid && <small className="hint">최근 자동이체 납부 처리: {fmt(due.lastAutoPaid)}</small>}
       </div>
+
+      <div className="row">
+        <button className="small" onClick={() => setMakeupOpen(true)}>+ 보강 직접 추가</button>
+      </div>
+      {upcoming.map((s) => (
+        <div key={s.id} className="row">
+          <small className="grow">🔁 보강 {fmt(s.date)}{s.time ? ` ${s.time}` : ''}</small>
+          <button className="small danger" onClick={() => data.remove('sessions', s.id)}>삭제</button>
+        </div>
+      ))}
+      {makeupOpen && (
+        <Modal title={`${a.name} 보강 추가`} onClose={() => setMakeupOpen(false)}>
+          <ManualMakeupForm
+            academies={data.academies}
+            initialAcademyId={a.id}
+            initialDate={today}
+            onSave={async (academyId, d, t) => {
+              await saveMakeup(data, academyId, d, t)
+              setMakeupOpen(false)
+            }}
+          />
+        </Modal>
+      )}
 
       {(b.type === 'months' || b.type === 'sessions') && (
         <>
